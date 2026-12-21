@@ -7,6 +7,9 @@ PORT="${PORT:-8080}"
 
 mkdir -p "$DATA_DIR/cache"
 
+# 打印版本
+echo "[start] proxy-filter $(/app/proxy-filter -version 2>/dev/null | cut -d' ' -f2-) data=$DATA_DIR port=$PORT"
+
 # 首次启动：如果数据目录为空，从镜像内复制默认数据
 if [ ! -f "$DATA_DIR/sources.json" ]; then
   echo "[init] First run, copying default data..."
@@ -20,7 +23,7 @@ fi
 exec /app/proxy-filter \
   -port "$PORT" \
   -data-dir "$DATA_DIR" \
-  -frontend-dir "${FRONTEND_DIR:-/app/frontend}" \
+  -frontend-dir "${FRONTEND_DIR:-/app/frontend/dist}" \
   -http-timeout "${HTTP_TIMEOUT:-10}" \
   -cache-ttl "${CACHE_TTL:-60}" \
   -filter-cache-ttl "${FILTER_CACHE_TTL:-10}"

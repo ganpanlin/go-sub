@@ -3,5 +3,8 @@
   "health_check_interval_minutes": 60,
   "health_check_mode": "url",
   "health_check_timeout_sec": 5,
-  "request_ua": "clash"
+  "request_ua": "clash",
+  "fetch_proxy": "",
+  "health_test_url": "http://www.gstatic.com/generate_204",
+  "health_test_url_cn": "http://connect.rom.miui.com/generate_204"
 }

@@ -4,22 +4,32 @@ services:
     build:
       context: .
       args:
-        VERSION: local
-        COMMIT: unknown
-        BUILD_TIME: unknown
-    image: proxy-filter:local
+        # 默认 local；scripts/update.sh 会用 git 版本号覆盖
+        VERSION: ${VERSION:-local}
+        COMMIT: ${COMMIT:-unknown}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
+    image: proxy-filter:${VERSION:-local}
     container_name: proxy-filter
     restart: unless-stopped
     cpus: "1.0"
-    # 内嵌 mihomo 真实延迟测速，url-test 批量跑时内存开销略高
-    mem_limit: 512m
+    # 内嵌 mihomo 真实延迟测速，url-test 批量跑时内存开销略高；按需调大
+    mem_limit: ${MEM_LIMIT:-512m}
     ports:
-      - "8080:8080"
+      - "${PORT:-8080}:8080"
     volumes:
       - ./data:/app/data
-      - ./frontend:/app/frontend
+      # 本地前端开发时取消注释：在宿主机 cd frontend && npm run dev（代理到容器 8080）
+      # - ./frontend:/app/frontend
     environment:
-      TZ: Asia/Shanghai
+      TZ: ${TZ:-Asia/Shanghai}
+      PORT: 8080
+      DATA_DIR: /app/data
+      HTTP_TIMEOUT: ${HTTP_TIMEOUT:-10}
+      CACHE_TTL: ${CACHE_TTL:-60}
+      FILTER_CACHE_TTL: ${FILTER_CACHE_TTL:-10}
+    env_file:
+      - path: .env
+        required: false
     logging:
       driver: json-file
       options:
