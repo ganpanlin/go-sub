@@ -8,6 +8,7 @@ import (
 	"go-sub/internal/datastore"
 	"os"
 	"strings"
+	"sync"
 )
 
 const (
@@ -35,6 +36,43 @@ type persistedConfig struct {
 	Content string `json:"content,omitempty"`
 	UA      string `json:"ua,omitempty"`
 	Enabled *bool  `json:"enabled,omitempty"`
+}
+
+// 进程内源数据缓存：管线热路径（RunCtx → EnabledRuntimeURLs/NameMap/UAForRuntimeURL）
+// 每次请求会调 2-3 个查询函数，避免重复读盘 + JSON 解析。
+// SaveAll 写入后自动刷新；config_io 导入直接覆盖文件后必须调 ResetCache()。
+var (
+	sourceCacheMu   sync.RWMutex
+	sourceCacheData []Config
+	sourceCacheOK   bool
+)
+
+// ResetCache drops the in-process source cache (call after direct file writes, e.g. config import).
+func ResetCache() {
+	sourceCacheMu.Lock()
+	sourceCacheOK = false
+	sourceCacheData = nil
+	sourceCacheMu.Unlock()
+}
+
+func loadCached() ([]Config, error) {
+	sourceCacheMu.RLock()
+	if sourceCacheOK {
+		data := sourceCacheData
+		sourceCacheMu.RUnlock()
+		return data, nil
+	}
+	sourceCacheMu.RUnlock()
+
+	data, err := LoadAll()
+	if err != nil {
+		return nil, err
+	}
+	sourceCacheMu.Lock()
+	sourceCacheData = data
+	sourceCacheOK = true
+	sourceCacheMu.Unlock()
+	return data, nil
 }
 
 func LoadAll() ([]Config, error) {
@@ -70,7 +108,14 @@ func SaveAll(sources []Config) error {
 	for i := range sources {
 		Normalize(&sources[i])
 	}
-	return datastore.Save("sources.json", sources)
+	if err := datastore.Save("sources.json", sources); err != nil {
+		return err
+	}
+	sourceCacheMu.Lock()
+	sourceCacheData = sources
+	sourceCacheOK = true
+	sourceCacheMu.Unlock()
+	return nil
 }
 
 func Normalize(cfg *Config) {
@@ -104,7 +149,7 @@ func RuntimeURL(cfg Config) string {
 }
 
 func EnabledRuntimeURLs(refs []string) []string {
-	sources, err := LoadAll()
+	sources, err := loadCached()
 	if err != nil {
 		return refs
 	}
@@ -133,7 +178,7 @@ func EnabledRuntimeURLs(refs []string) []string {
 }
 
 func NameMap() map[string]string {
-	sources, err := LoadAll()
+	sources, err := loadCached()
 	if err != nil {
 		return map[string]string{}
 	}
@@ -149,7 +194,7 @@ func NameMap() map[string]string {
 }
 
 func UAForRuntimeURL(runtimeURL string) string {
-	sources, err := LoadAll()
+	sources, err := loadCached()
 	if err != nil {
 		return ""
 	}

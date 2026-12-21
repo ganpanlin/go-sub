@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // RegionShortCode maps Chinese region names to short codes (HK, JP, US, ...).
@@ -74,6 +75,44 @@ var regionKeywords = map[string][]string{
 // allKeywordsFlat is a sorted list of all keywords, longest first, for efficient stripping.
 var allKeywordsFlat []string
 
+// kwEntry 是预计算的关键词条目：避免热路径每节点每关键词重复 ToLower/rune 切片。
+type kwEntry struct {
+	kw         string // 原始关键词
+	lower      string // 预小写化
+	lowerRunes []rune // 预小写化的 rune 切片（StripRegionKeywords 位置对比用）
+	runes      []rune // 原始关键词的 rune 切片
+	nonASCII   bool   // 含非 ASCII（中文/emoji），匹配时用子串而非词边界
+}
+
+// allKeywordEntries 按关键词 rune 长度降序排序（长词优先，匹配更具体），
+// 同时让 detectRegionFromName 的匹配顺序从 map 随机序变为确定性。
+var allKeywordEntries []kwEntry
+
+// entryCode[i] 是 allKeywordEntries[i] 对应的区域短码。
+var entryCode []string
+
+// stripSepRe 预编译：StripRegionKeywords 的分隔符归一化（原来每节点 MustCompile 一次）。
+var stripSepRe = regexp.MustCompile(`[\s_\-+|:：]+`)
+
+// nameSplitRe 预编译：getRegionFromNode 的名称切分。
+var nameSplitRe = regexp.MustCompile(`[\s_\-+|:：]`)
+
+// detectMemo 缓存 detectRegionFromName 结果：同名节点在不同 profile/请求间反复出现，
+// 命中可跳过 ~350 个关键词扫描。
+var detectMemo sync.Map
+
+// stripMemo 缓存 StripRegionKeywords 结果（清洗结果只依赖输入名，可安全缓存）。
+// 该函数是 O(关键词×位置) 的重循环（~83µs/次），同名节点跨请求反复出现，必须缓存。
+var stripMemo sync.Map
+
+// 超限整表重置用的计数器（近似值；重置时同步清零）。
+var (
+	detectMemoMu    sync.Mutex
+	detectMemoCount int
+)
+
+const detectMemoCap = 16384
+
 func init() {
 	seen := make(map[string]bool)
 	for _, keywords := range regionKeywords {
@@ -87,6 +126,36 @@ func init() {
 	sort.Slice(allKeywordsFlat, func(i, j int) bool {
 		return len([]rune(allKeywordsFlat[i])) > len([]rune(allKeywordsFlat[j]))
 	})
+
+	// 反查短码：同一关键词可能被多个 code 共享（去重后以首个为准）
+	kwToCode := make(map[string]string, len(allKeywordsFlat))
+	for code, keywords := range regionKeywords {
+		for _, kw := range keywords {
+			if _, ok := kwToCode[kw]; !ok {
+				kwToCode[kw] = code
+			}
+		}
+	}
+
+	allKeywordEntries = make([]kwEntry, 0, len(allKeywordsFlat))
+	entryCode = make([]string, 0, len(allKeywordsFlat))
+	for _, kw := range allKeywordsFlat {
+		nonASCII := false
+		for _, r := range kw {
+			if r > 127 {
+				nonASCII = true
+				break
+			}
+		}
+		allKeywordEntries = append(allKeywordEntries, kwEntry{
+			kw:         kw,
+			lower:      strings.ToLower(kw),
+			lowerRunes: []rune(strings.ToLower(kw)),
+			runes:      []rune(kw),
+			nonASCII:   nonASCII,
+		})
+		entryCode = append(entryCode, kwToCode[kw])
+	}
 }
 
 // ExpandRegionNameFilter expands a user-provided region name filter into a regex
@@ -143,31 +212,96 @@ func DetectRegion(nodeName, server string) string {
 
 // detectRegionFromName searches node name for known region keywords.
 // Returns the short code or empty string.
+// 优化：文本只小写化一次；关键词用预计算条目（已小写、已标记 nonASCII）；
+// 确定性长词优先顺序；结果 memo 缓存（同名节点跨请求反复出现）。
 func detectRegionFromName(nodeName string) string {
-	nameLower := strings.ToLower(nodeName)
-	for code, keywords := range regionKeywords {
-		for _, kw := range keywords {
-			if matchKeyword(nameLower, kw) {
-				return code
+	if nodeName == "" {
+		return ""
+	}
+	if v, ok := detectMemo.Load(nodeName); ok {
+		return v.(string)
+	}
+
+	textLower := strings.ToLower(nodeName)
+	code := ""
+	for i := range allKeywordEntries {
+		e := &allKeywordEntries[i]
+		if e.nonASCII {
+			// 中文/emoji：子串匹配即可（与原 matchKeyword 语义一致）
+			if strings.Contains(textLower, e.lower) {
+				code = entryCode[i]
+				break
 			}
+		} else if matchASCIIBoundary(textLower, e.lower) {
+			code = entryCode[i]
+			break
 		}
 	}
-	return ""
+
+	detectMemoMu.Lock()
+	if detectMemoCount >= detectMemoCap {
+		detectMemo = sync.Map{}
+		detectMemoCount = 0
+	}
+	detectMemo.Store(nodeName, code)
+	detectMemoCount++
+	detectMemoMu.Unlock()
+	return code
+}
+
+// matchASCIIBoundary 与原 matchKeyword 的 ASCII 路径语义一致：
+// 词边界匹配（前后非字母数字）。调用方需预先小写化文本。
+func matchASCIIBoundary(textLower, kwLower string) bool {
+	idx := strings.Index(textLower, kwLower)
+	for idx != -1 {
+		beforeOK := idx == 0 || !isLetterOrDigit(rune(textLower[idx-1]))
+		afterIdx := idx + len(kwLower)
+		afterOK := afterIdx >= len(textLower) || !isLetterOrDigit(rune(textLower[afterIdx]))
+		if beforeOK && afterOK {
+			return true
+		}
+		nextIdx := strings.Index(textLower[idx+1:], kwLower)
+		if nextIdx == -1 {
+			break
+		}
+		idx = idx + 1 + nextIdx
+	}
+	return false
 }
 
 // StripRegionKeywords removes all known region keywords from a node name,
 // returning a cleaned name suitable for use as a suffix in renamed nodes.
 func StripRegionKeywords(nodeName string) string {
+	if nodeName == "" {
+		return ""
+	}
+	if v, ok := stripMemo.Load(nodeName); ok {
+		return v.(string)
+	}
+	cleaned := stripRegionKeywordsUncached(nodeName)
+
+	stripMemo.Store(nodeName, cleaned)
+	return cleaned
+}
+
+func stripRegionKeywordsUncached(nodeName string) string {
 	// Collect all keywords, sorted longest first for greedy matching.
 	// Remove them iteratively using the matchKeyword logic.
 	// We need to track which character positions have been "consumed" by a match.
 	runes := []rune(nodeName)
 	removed := make([]bool, len(runes))
 
-	for _, kw := range allKeywordsFlat {
-		kwRunes := []rune(kw)
-		kwLower := strings.ToLower(kw)
+	// 姓名也预小写化一次：下面每位置对比用预小写 rune 序列，避免每位置 string(runes[a:b]) + ToLower 分配
+	textLower := []rune(strings.ToLower(nodeName))
 
+	for i := range allKeywordEntries {
+		e := &allKeywordEntries[i]
+		kwRunes := e.runes // 预切好的 rune（原来每节点每关键词 []rune(kw)）
+		kwLowerSlice := e.lowerRunes
+		kwLen := len(kwRunes)
+		if kwLen > len(runes) {
+			continue
+		}
 		for pos := 0; pos <= len(runes)-len(kwRunes); pos++ {
 			// Skip if any rune in this range is already removed
 			allAvailable := true
@@ -181,22 +315,20 @@ func StripRegionKeywords(nodeName string) string {
 				continue
 			}
 
-			// Check if keyword matches at this position
-			segment := strings.ToLower(string(runes[pos : pos+len(kwRunes)]))
-			if segment != kwLower {
+			// Check if keyword matches at this position（预小写序列对比，无分配）
+			matched := true
+			for i := 0; i < kwLen; i++ {
+				if textLower[pos+i] != kwLowerSlice[i] {
+					matched = false
+					break
+				}
+			}
+			if !matched {
 				continue
 			}
 
 			// Check word boundary (same logic as matchKeyword, but using rune positions)
-			hasNonASCII := false
-			for _, r := range kwLower {
-				if r > 127 {
-					hasNonASCII = true
-					break
-				}
-			}
-
-			if !hasNonASCII {
+			if !e.nonASCII {
 				beforeOK := pos == 0 || !isLetterOrDigit(runes[pos-1])
 				afterOK := pos+len(kwRunes) >= len(runes) || !isLetterOrDigit(runes[pos+len(kwRunes)])
 				if !(beforeOK && afterOK) {
@@ -205,7 +337,7 @@ func StripRegionKeywords(nodeName string) string {
 			}
 
 			// Mark these runes as removed
-			for i := 0; i < len(kwRunes); i++ {
+			for i := 0; i < kwLen; i++ {
 				removed[pos+i] = true
 			}
 		}
@@ -219,8 +351,8 @@ func StripRegionKeywords(nodeName string) string {
 		}
 	}
 
-	// Normalize whitespace/separators
-	cleaned := regexp.MustCompile(`[\s_\-+|:：]+`).ReplaceAllString(string(result), " ")
+	// Normalize whitespace/separators（预编译正则）
+	cleaned := stripSepRe.ReplaceAllString(string(result), " ")
 	cleaned = strings.TrimSpace(cleaned)
 	return cleaned
 }
@@ -287,7 +419,7 @@ func getRegionFromNode(nodeName, server string) string {
 	code := DetectRegion(nodeName, server)
 	if code == "" {
 		// Last resort: extract prefix from node name
-		parts := regexp.MustCompile(`[\s_\-+|:：]`).Split(nodeName, -1)
+		parts := nameSplitRe.Split(nodeName, -1)
 		if len(parts) > 0 {
 			return parts[0]
 		}

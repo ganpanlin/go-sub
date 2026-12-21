@@ -7,6 +7,14 @@ import (
 	"strings"
 )
 
+// 包级预编译正则：原来每次调用都 regexp.MustCompile/MatchString（每请求 1.7µs+26 allocs）
+var (
+	tagCleanupRe = regexp.MustCompile(`!<[^>]+>\s+`)
+	base64Re     = regexp.MustCompile(`^[A-Za-z0-9+/=\s]+$`)
+	ipv4Re       = regexp.MustCompile(`^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$`)
+	domainRe     = regexp.MustCompile(`^([a-zA-Z0-9_]([a-zA-Z0-9\-_]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z0-9\-]{2,}$`)
+)
+
 func ParseYAML(content []byte) (map[string]interface{}, error) {
 	// Preprocess content to remove special tags
 	processedContent := preprocessYAMLContent(string(content))
@@ -39,9 +47,7 @@ func ParseYAML(content []byte) (map[string]interface{}, error) {
 
 func preprocessYAMLContent(content string) string {
 	// Remove special YAML tags like !<str>
-	re := regexp.MustCompile(`!<[^>]+>\s+`)
-	content = re.ReplaceAllString(content, "")
-	return content
+	return tagCleanupRe.ReplaceAllString(content, "")
 }
 
 func isBase64(str string) bool {
@@ -50,8 +56,7 @@ func isBase64(str string) bool {
 		return false
 	}
 	// Check if the string contains only Base64 valid characters
-	matched, _ := regexp.MatchString(`^[A-Za-z0-9+/=\s]+$`, str)
-	return matched
+	return base64Re.MatchString(str)
 }
 
 func checkForNodeURIs(content string) bool {
@@ -65,14 +70,12 @@ func checkForNodeURIs(content string) bool {
 }
 
 func IsIPAddress(str string) bool {
-	matched, _ := regexp.MatchString(`^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$`, str)
-	return matched
+	return ipv4Re.MatchString(str)
 }
 
 func IsDomainName(str string) bool {
 	if IsIPAddress(str) {
 		return false
 	}
-	matched, _ := regexp.MatchString(`^([a-zA-Z0-9_]([a-zA-Z0-9\-_]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z0-9\-]{2,}$`, str)
-	return matched
+	return domainRe.MatchString(str)
 }

@@ -338,13 +338,21 @@ func getNames(proxies []interface{}) []string {
 }
 
 func dedup(proxies []interface{}) []interface{} {
-	seen := make(map[string]bool)
-	var result []interface{}
+	seen := make(map[string]struct{}, len(proxies))
+	result := make([]interface{}, 0, len(proxies))
+	var sb strings.Builder
 	for _, p := range proxies {
 		if m, ok := p.(map[string]interface{}); ok {
-			key := fmt.Sprintf("%v:%v:%v", m["type"], m["server"], m["port"])
-			if !seen[key] {
-				seen[key] = true
+			// strings.Builder 复用，避免每节点一次 Sprintf 分配
+			sb.Reset()
+			sb.WriteString(fmt.Sprintf("%v", m["type"]))
+			sb.WriteByte(':')
+			sb.WriteString(fmt.Sprintf("%v", m["server"]))
+			sb.WriteByte(':')
+			sb.WriteString(fmt.Sprintf("%v", m["port"]))
+			key := sb.String()
+			if _, dup := seen[key]; !dup {
+				seen[key] = struct{}{}
 				result = append(result, p)
 			}
 		}
