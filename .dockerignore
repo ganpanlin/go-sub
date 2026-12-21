@@ -1,23 +1,34 @@
+# Git / CI
 .git
+.github
 .claude
 .workbuddy
-.tmp-go-build
+
+# IDE
 .idea
 .vscode
-cache
-data/auth.json
-data/cache
-data/profiles.json
-data/routing.json
-data/sources.json
-data/rulesets.json
+
+# 构建缓存
+.tmp-go-build
+tmp
+
+# 运行时数据（容器内由 volume 提供，严禁打进镜像）
+data
 docker-data
-docs
+/cache
+
+# 本地产物
 *.exe
 *.log
 *.pid
 proxy-filter
 main
-node_modules
-dist
-tmp
+
+# 前端：容器内自行 npm ci + build，宿主的依赖与产物不需要
+frontend/node_modules
+frontend/dist
+
+# 文档
+docs
+*.md
+!README.md
