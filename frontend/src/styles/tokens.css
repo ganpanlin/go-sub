@@ -1,0 +1,108 @@
+/* ============================================================
+ * tokens.css — 设计令牌（Design Tokens）
+ * 所有颜色/间距/圆角/阴影的唯一事实来源
+ * 深色模式通过 html.dark 切换
+ * ============================================================ */
+
+:root {
+    /* 品牌色 */
+    --pf-primary: #409eff;
+    --pf-primary-deep: #337ecc;
+    --pf-accent: #6c5ce7;
+    --pf-success: #67c23a;
+    --pf-warning: #e6a23c;
+    --pf-danger: #f56c6c;
+    --pf-info: #909399;
+
+    /* 表面色（浅色） */
+    --pf-bg: #f5f7fa;
+    --pf-surface: #ffffff;
+    --pf-surface-alt: #f8fafc;
+    --pf-border: #e4e9f0;
+    --pf-border-strong: #cbd5e1;
+
+    /* 文字色 */
+    --pf-text: #2c3e50;
+    --pf-text-sub: #64748b;
+    --pf-text-hint: #94a3b8;
+
+    /* 玻璃拟态 */
+    --pf-glass: rgba(255, 255, 255, .82);
+
+    /* 布局 */
+    --pf-nav-h: 56px;
+    --pf-shell-max: 1400px;
+    --pf-gap: 16px;
+
+    /* 圆角 */
+    --pf-radius-sm: 6px;
+    --pf-radius: 10px;
+    --pf-radius-lg: 14px;
+    --pf-radius-pill: 999px;
+
+    /* 阴影 */
+    --pf-shadow-sm: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .06);
+    --pf-shadow: 0 4px 12px rgba(15, 23, 42, .08);
+    --pf-shadow-lg: 0 12px 32px rgba(15, 23, 42, .14);
+    --pf-shadow-brand: 0 4px 14px rgba(64, 158, 255, .35);
+
+    /* 字体 */
+    --pf-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+        'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    --pf-mono: 'JetBrains Mono', 'Fira Code', Consolas, Menlo, monospace;
+}
+
+html.dark {
+    --pf-primary: #58a6ff;
+    --pf-primary-deep: #3c8ce0;
+    --pf-accent: #8b7cf8;
+    --pf-success: #56d364;
+    --pf-warning: #d29922;
+    --pf-danger: #f85149;
+
+    --pf-bg: #0f131b;
+    --pf-surface: #171c26;
+    --pf-surface-alt: #1e2530;
+    --pf-border: #2a3242;
+    --pf-border-strong: #3d4859;
+
+    --pf-text: #e2e8f0;
+    --pf-text-sub: #94a3b8;
+    --pf-text-hint: #64748b;
+
+    --pf-glass: rgba(23, 28, 38, .82);
+
+    --pf-shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+    --pf-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+    --pf-shadow-lg: 0 12px 32px rgba(0, 0, 0, .45);
+    --pf-shadow-brand: 0 4px 14px rgba(88, 166, 255, .25);
+}
+
+/* 跟随系统偏好（未显式选择时） */
+@media (prefers-color-scheme: dark) {
+    html:not([data-theme]) {
+        --pf-primary: #58a6ff;
+        --pf-primary-deep: #3c8ce0;
+        --pf-accent: #8b7cf8;
+        --pf-success: #56d364;
+        --pf-warning: #d29922;
+        --pf-danger: #f85149;
+
+        --pf-bg: #0f131b;
+        --pf-surface: #171c26;
+        --pf-surface-alt: #1e2530;
+        --pf-border: #2a3242;
+        --pf-border-strong: #3d4859;
+
+        --pf-text: #e2e8f0;
+        --pf-text-sub: #94a3b8;
+        --pf-text-hint: #64748b;
+
+        --pf-glass: rgba(23, 28, 38, .82);
+
+        --pf-shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+        --pf-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+        --pf-shadow-lg: 0 12px 32px rgba(0, 0, 0, .45);
+        --pf-shadow-brand: 0 4px 14px rgba(88, 166, 255, .25);
+    }
+}

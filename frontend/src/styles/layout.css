@@ -1,0 +1,442 @@
+/* ============================================================
+ * layout.css — 布局层
+ * 应用外壳、顶栏、页签、登录页、视图切换
+ * 类名与 js/app.js 及 components/*.js 一一对应
+ * ============================================================ */
+
+/* ---- 应用外壳 ---- */
+.pf-app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---- 顶栏（玻璃拟态 sticky）---- */
+.pf-titlebar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: var(--pf-nav-h);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 20px;
+    background: var(--pf-glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-titlebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+}
+
+.pf-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--pf-radius);
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--pf-primary), var(--pf-accent));
+    box-shadow: var(--pf-shadow-brand);
+}
+
+.pf-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--pf-text);
+    letter-spacing: .2px;
+}
+
+.pf-version {
+    font-family: var(--pf-mono);
+    font-size: 11px;
+    color: var(--pf-text-hint);
+    padding: 1px 7px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-pill);
+    background: var(--pf-surface-alt);
+}
+
+/* ---- 页签 ---- */
+.pf-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pf-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.pf-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border: none;
+    background: transparent;
+    border-radius: var(--pf-radius-pill);
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--pf-text-sub);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: color .15s, background .15s;
+}
+
+.pf-tab:hover {
+    color: var(--pf-text);
+    background: var(--pf-surface-alt);
+}
+
+.pf-tab.active {
+    color: var(--pf-primary);
+    background: rgba(64, 158, 255, .10);
+    font-weight: 600;
+}
+
+/* ---- 顶栏右侧动作区 ---- */
+.pf-titlebar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.pf-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--pf-radius-pill);
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--pf-border);
+    background: var(--pf-surface);
+    color: var(--pf-text-sub);
+    cursor: pointer;
+    font-size: 15px;
+    transition: all .15s;
+}
+
+.pf-icon-btn:hover {
+    color: var(--pf-primary);
+    border-color: var(--pf-primary);
+}
+
+.pf-icon-btn.spinning i {
+    display: inline-block;
+    animation: pf-spin 1s linear infinite;
+}
+
+@keyframes pf-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ---- 用户菜单 ---- */
+.pf-user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px 0 4px;
+    border: 1px solid var(--pf-border);
+    background: var(--pf-surface);
+    border-radius: var(--pf-radius-pill);
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color .15s;
+}
+
+.pf-user-chip:hover {
+    border-color: var(--pf-primary);
+}
+
+.pf-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--pf-primary), var(--pf-accent));
+}
+
+.pf-username {
+    font-size: 13px;
+    color: var(--pf-text);
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- 启动加载屏 ---- */
+.pf-boot {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 12px;
+    color: var(--pf-text-hint);
+    font-size: 14px;
+}
+
+.pf-boot i {
+    font-size: 34px;
+    color: var(--pf-primary);
+}
+
+/* ---- 主内容区 ---- */
+.pf-main {
+    flex: 1;
+    width: 100%;
+    max-width: var(--pf-shell-max);
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* ---- 登录页 ---- */
+.login-wrap {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+        radial-gradient(1200px 500px at 15% -10%, rgba(64, 158, 255, .12), transparent 60%),
+        radial-gradient(1000px 500px at 85% 110%, rgba(108, 92, 231, .12), transparent 60%),
+        var(--pf-bg);
+}
+
+.login-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-lg);
+    box-shadow: var(--pf-shadow-lg);
+    padding: 32px 28px;
+}
+
+.login-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 26px;
+    text-align: center;
+}
+
+.login-logo {
+    width: 52px;
+    height: 52px;
+    font-size: 26px;
+    border-radius: var(--pf-radius-lg);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(135deg, var(--pf-primary), var(--pf-accent));
+    box-shadow: var(--pf-shadow-brand);
+}
+
+.login-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--pf-text);
+}
+
+.login-sub {
+    font-size: 13px;
+    color: var(--pf-text-sub);
+}
+
+/* ---- 卡片网格（订阅/聚合/规则集）---- */
+.pf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--pf-gap);
+}
+
+.profile-card,
+.routing-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.profile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.profile-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--pf-text);
+    min-width: 0;
+}
+
+.profile-link {
+    font-family: var(--pf-mono);
+}
+
+.profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 12px;
+    color: var(--pf-text-sub);
+}
+
+.routing-rules-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+}
+
+.rule-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--pf-text-sub);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- 导入导出页 ---- */
+.pf-io-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--pf-gap);
+    max-width: 760px;
+}
+
+.pf-io-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.pf-io-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--pf-radius);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    background: rgba(64, 158, 255, .12);
+    color: var(--pf-primary);
+}
+
+.pf-io-icon.warn {
+    background: rgba(230, 162, 60, .14);
+    color: var(--pf-warning);
+}
+
+.pf-io-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.pf-io-desc {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.pf-io-file {
+    font-size: 12px;
+    font-family: var(--pf-mono);
+}
+
+/* ---- 通用小类 ---- */
+.dim {
+    color: var(--pf-text-hint);
+    font-size: 12px;
+}
+
+.danger-text {
+    color: var(--pf-danger) !important;
+}
+
+.pf-mini-badge {
+    display: inline-block;
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 18px;
+    border-radius: var(--pf-radius-pill);
+    background: rgba(64, 158, 255, .10);
+    color: var(--pf-primary);
+}
+
+.src-name {
+    font-weight: 600;
+    margin-right: 6px;
+}
+
+.status-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.pf-dot.gray {
+    background: var(--pf-text-hint);
+}
+
+.pf-dot.green { background: var(--pf-success); box-shadow: 0 0 0 3px rgba(103, 194, 58, .18); }
+.pf-dot.red   { background: var(--pf-danger); box-shadow: 0 0 0 3px rgba(245, 108, 108, .18); }
+
+.lat-good { color: var(--pf-success); font-family: var(--pf-mono); font-size: 12px; }
+.lat-mid  { color: var(--pf-warning); font-family: var(--pf-mono); font-size: 12px; }
+.lat-slow { color: var(--pf-danger); font-family: var(--pf-mono); font-size: 12px; }
+
+/* ---- 响应式 ---- */
+@media (max-width: 768px) {
+    .pf-titlebar {
+        padding: 0 12px;
+        gap: 8px;
+    }
+
+    .pf-title {
+        display: none;
+    }
+
+    .pf-username {
+        display: none;
+    }
+
+    .pf-tab {
+        padding: 0 10px;
+        font-size: 13px;
+    }
+
+    .pf-main {
+        padding: 12px;
+    }
+
+    .login-card {
+        padding: 24px 20px;
+    }
+}

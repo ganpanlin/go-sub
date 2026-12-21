@@ -1,0 +1,177 @@
+/* ============================================================
+ * base.css — 基础样式
+ * Reset、排版、滚动条、通用工具类
+ * ============================================================ */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--pf-font);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--pf-text);
+    background: var(--pf-bg);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+p {
+    margin: 0;
+}
+
+a {
+    color: var(--pf-primary);
+    text-decoration: none;
+    transition: color .15s;
+}
+
+a:hover {
+    color: var(--pf-primary-deep);
+}
+
+code, pre, .mono {
+    font-family: var(--pf-mono);
+}
+
+pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+img {
+    max-width: 100%;
+}
+
+/* ---- 滚动条 ---- */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--pf-border-strong);
+    border-radius: var(--pf-radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--pf-text-hint);
+}
+
+/* ---- 文本工具 ---- */
+.text-sub { color: var(--pf-text-sub); }
+.text-hint { color: var(--pf-text-hint); }
+.text-danger { color: var(--pf-danger); }
+.text-success { color: var(--pf-success); }
+.text-warning { color: var(--pf-warning); }
+.text-mono { font-family: var(--pf-mono); font-size: 12px; }
+.text-small { font-size: 12px; }
+.text-break { word-break: break-all; }
+
+/* ---- 通用卡片 ---- */
+.pf-card {
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-lg);
+    box-shadow: var(--pf-shadow-sm);
+    padding: 16px 18px;
+}
+
+.pf-card + .pf-card {
+    margin-top: var(--pf-gap);
+}
+
+/* ---- 卡片头 + 动作区 ---- */
+.pf-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.pf-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pf-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* ---- 状态点 ---- */
+.pf-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--pf-text-hint);
+}
+
+.pf-dot.ok { background: var(--pf-success); box-shadow: 0 0 0 3px rgba(103, 194, 58, .18); }
+.pf-dot.err { background: var(--pf-danger); box-shadow: 0 0 0 3px rgba(245, 108, 108, .18); }
+.pf-dot.warn { background: var(--pf-warning); box-shadow: 0 0 0 3px rgba(230, 162, 60, .18); }
+
+/* ---- 徽标 ---- */
+.pf-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    font-size: 12px;
+    border-radius: var(--pf-radius-pill);
+    background: var(--pf-surface-alt);
+    border: 1px solid var(--pf-border);
+    color: var(--pf-text-sub);
+}
+
+.pf-badge.primary { background: rgba(64, 158, 255, .10); color: var(--pf-primary); border-color: rgba(64, 158, 255, .25); }
+.pf-badge.success { background: rgba(103, 194, 58, .10); color: var(--pf-success); border-color: rgba(103, 194, 58, .25); }
+.pf-badge.warning { background: rgba(230, 162, 60, .12); color: var(--pf-warning); border-color: rgba(230, 162, 60, .30); }
+.pf-badge.danger { background: rgba(245, 108, 108, .10); color: var(--pf-danger); border-color: rgba(245, 108, 108, .28); }
+.pf-badge.accent { background: rgba(108, 92, 231, .10); color: var(--pf-accent); border-color: rgba(108, 92, 231, .28); }
+
+/* ---- 空状态 ---- */
+.pf-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--pf-text-hint);
+}
+
+.pf-empty i {
+    font-size: 40px;
+    margin-bottom: 10px;
+    display: block;
+    opacity: .5;
+}
+
+/* ---- 过渡 ---- */
+.fade-enter-active, .fade-leave-active {
+    transition: opacity .2s ease;
+}
+
+.fade-enter, .fade-leave-to {
+    opacity: 0;
+}

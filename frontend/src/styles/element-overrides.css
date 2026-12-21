@@ -1,0 +1,284 @@
+/* ============================================================
+ * element-overrides.css — Element UI 主题覆盖
+ * 让 Element UI 组件跟随 --pf-* 设计令牌（含深色模式）
+ * ============================================================ */
+
+/* ---- 卡片 ---- */
+.el-card {
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-lg);
+    box-shadow: var(--pf-shadow-sm);
+    color: var(--pf-text);
+    transition: box-shadow .2s;
+}
+
+.el-card:hover {
+    box-shadow: var(--pf-shadow);
+}
+
+.el-card__header {
+    border-bottom: 1px solid var(--pf-border);
+    padding: 14px 18px;
+}
+
+.el-card__body {
+    padding: 18px;
+}
+
+/* ---- 表格 ---- */
+.el-table {
+    background: transparent;
+    color: var(--pf-text);
+}
+
+.el-table th {
+    background: var(--pf-surface-alt) !important;
+    color: var(--pf-text-sub);
+    font-weight: 600;
+}
+
+.el-table td, .el-table th.is-leaf {
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.el-table::before {
+    display: none;
+}
+
+.el-table--enable-row-hover .el-table__body tr:hover > td {
+    background: var(--pf-surface-alt);
+}
+
+.el-table .el-table__body-wrapper {
+    background: var(--pf-surface);
+}
+
+.el-table tr {
+    background: var(--pf-surface);
+}
+
+/* ---- 对话框 ---- */
+.el-dialog {
+    background: var(--pf-surface);
+    border-radius: var(--pf-radius-lg);
+    box-shadow: var(--pf-shadow-lg);
+}
+
+.el-dialog__header {
+    padding: 18px 22px 12px;
+}
+
+.el-dialog__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--pf-text);
+}
+
+.el-dialog__body {
+    padding: 10px 22px 20px;
+    color: var(--pf-text);
+}
+
+/* ---- 表单 ---- */
+.el-form-item__label {
+    color: var(--pf-text-sub);
+    font-weight: 500;
+}
+
+.el-input__inner {
+    background: var(--pf-surface-alt);
+    border-color: var(--pf-border);
+    color: var(--pf-text);
+    border-radius: var(--pf-radius);
+    transition: border-color .15s, background .15s;
+}
+
+.el-input__inner::placeholder {
+    color: var(--pf-text-hint);
+}
+
+.el-input__inner:focus {
+    border-color: var(--pf-primary);
+    background: var(--pf-surface);
+}
+
+.el-input.is-disabled .el-input__inner {
+    background: var(--pf-surface-alt);
+    border-color: var(--pf-border);
+    color: var(--pf-text-hint);
+}
+
+.el-select .el-input__inner {
+    background: var(--pf-surface-alt);
+}
+
+.el-textarea__inner {
+    background: var(--pf-surface-alt);
+    border-color: var(--pf-border);
+    color: var(--pf-text);
+    border-radius: var(--pf-radius);
+    font-family: var(--pf-mono);
+}
+
+.el-textarea__inner:focus {
+    border-color: var(--pf-primary);
+    background: var(--pf-surface);
+}
+
+/* ---- 按钮 ---- */
+.el-button {
+    border-radius: var(--pf-radius);
+    font-weight: 500;
+    transition: all .15s;
+}
+
+.el-button--primary {
+    background: var(--pf-primary);
+    border-color: var(--pf-primary);
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+    background: var(--pf-primary-deep);
+    border-color: var(--pf-primary-deep);
+    box-shadow: var(--pf-shadow-brand);
+}
+
+.el-button--primary.is-plain {
+    color: var(--pf-primary);
+    background: rgba(64, 158, 255, .08);
+    border-color: rgba(64, 158, 255, .35);
+}
+
+/* ---- 下拉菜单 / 弹层 ---- */
+.el-dropdown-menu, .el-popover, .el-picker-panel {
+    background: var(--pf-surface);
+    border-color: var(--pf-border);
+    color: var(--pf-text);
+    border-radius: var(--pf-radius);
+    box-shadow: var(--pf-shadow-lg);
+}
+
+.el-dropdown-menu__item {
+    color: var(--pf-text);
+}
+
+.el-dropdown-menu__item:hover {
+    background: var(--pf-surface-alt);
+    color: var(--pf-primary);
+}
+
+/* ---- 标签 ---- */
+.el-tag {
+    border-radius: var(--pf-radius-pill);
+}
+
+/* ---- 消息 / 通知 / MessageBox ---- */
+.el-message {
+    border-radius: var(--pf-radius);
+    box-shadow: var(--pf-shadow);
+    border-color: var(--pf-border);
+}
+
+.el-message--error {
+    background: var(--pf-surface);
+    border-color: rgba(245, 108, 108, .35);
+}
+
+.el-message--error .el-message__content {
+    color: var(--pf-danger);
+}
+
+.el-message--success {
+    background: var(--pf-surface);
+    border-color: rgba(103, 194, 58, .35);
+}
+
+.el-message--success .el-message__content {
+    color: var(--pf-success);
+}
+
+.el-message--warning {
+    background: var(--pf-surface);
+    border-color: rgba(230, 162, 60, .35);
+}
+
+.el-message--warning .el-message__content {
+    color: var(--pf-warning);
+}
+
+.el-notification {
+    background: var(--pf-surface);
+    border-color: var(--pf-border);
+    border-radius: var(--pf-radius);
+    box-shadow: var(--pf-shadow-lg);
+}
+
+.el-message-box {
+    background: var(--pf-surface);
+    border-radius: var(--pf-radius-lg);
+    box-shadow: var(--pf-shadow-lg);
+}
+
+.el-message-box__title {
+    color: var(--pf-text);
+}
+
+.el-message-box__content {
+    color: var(--pf-text-sub);
+}
+
+/* ---- Tabs / Switch / Checkbox / Radio ---- */
+.el-tabs__item {
+    color: var(--pf-text-sub);
+}
+
+.el-tabs__item.is-active {
+    color: var(--pf-primary);
+}
+
+.el-switch__core {
+    border-radius: var(--pf-radius-pill);
+}
+
+.el-checkbox__label, .el-radio__label {
+    color: var(--pf-text);
+}
+
+/* ---- Tooltip / Loading ---- */
+.el-tooltip__popper {
+    border-radius: var(--pf-radius-sm);
+}
+
+.el-loading-mask {
+    background: rgba(255, 255, 255, .65);
+}
+
+html.dark .el-loading-mask {
+    background: rgba(15, 19, 27, .65);
+}
+
+/* ---- Badge / Steps / Alert ---- */
+.el-alert {
+    border-radius: var(--pf-radius);
+}
+
+.el-badge__content {
+    border-radius: var(--pf-radius-pill);
+}
+
+/* ---- Pagination ---- */
+.el-pagination {
+    color: var(--pf-text-sub);
+}
+
+.el-pagination button, .el-pager li {
+    background: var(--pf-surface-alt) !important;
+    color: var(--pf-text-sub);
+    border-radius: var(--pf-radius-sm);
+}
+
+.el-pager li.active {
+    color: var(--pf-primary) !important;
+}

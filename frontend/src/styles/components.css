@@ -1,0 +1,334 @@
+/* ============================================================
+ * components.css — 复用组件样式
+ * 页头、工具栏、统计条、节点列表、日志终端、骨架屏等
+ * ============================================================ */
+
+/* ---- 页头 ---- */
+.pf-page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: var(--pf-gap);
+}
+
+.pf-page-title {
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pf-page-title i {
+    color: var(--pf-primary);
+}
+
+.pf-page-sub {
+    font-size: 13px;
+    color: var(--pf-text-sub);
+    margin-top: 2px;
+}
+
+/* ---- 工具栏（筛选/搜索/操作）---- */
+.pf-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-lg);
+    margin-bottom: var(--pf-gap);
+}
+
+.pf-toolbar .spacer {
+    flex: 1;
+}
+
+/* ---- 统计条 ---- */
+.pf-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--pf-gap);
+    margin-bottom: var(--pf-gap);
+}
+
+.pf-stat-card {
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-lg);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: transform .18s, box-shadow .18s, border-color .18s;
+}
+
+.pf-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--pf-shadow);
+    border-color: var(--pf-primary);
+}
+
+.pf-stat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--pf-radius);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.pf-stat-icon.blue { background: rgba(64, 158, 255, .12); color: var(--pf-primary); }
+.pf-stat-icon.green { background: rgba(103, 194, 58, .12); color: var(--pf-success); }
+.pf-stat-icon.orange { background: rgba(230, 162, 60, .14); color: var(--pf-warning); }
+.pf-stat-icon.purple { background: rgba(108, 92, 231, .12); color: var(--pf-accent); }
+.pf-stat-icon.red { background: rgba(245, 108, 108, .12); color: var(--pf-danger); }
+
+.pf-stat-info {
+    min-width: 0;
+}
+
+.pf-stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: var(--pf-mono);
+    line-height: 1.2;
+}
+
+.pf-stat-label {
+    font-size: 12px;
+    color: var(--pf-text-sub);
+}
+
+/* ---- 节点列表 ---- */
+.pf-node-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+}
+
+.pf-node-item {
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+
+.pf-node-item:hover {
+    border-color: var(--pf-primary);
+    box-shadow: var(--pf-shadow-sm);
+    transform: translateY(-1px);
+}
+
+.pf-node-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.pf-node-region {
+    flex-shrink: 0;
+}
+
+/* ---- 日志终端 ---- */
+.pf-log {
+    background: #0d1117;
+    color: #c9d1d9;
+    border-radius: var(--pf-radius);
+    padding: 12px 14px;
+    font-family: var(--pf-mono);
+    font-size: 12px;
+    line-height: 1.7;
+    max-height: 320px;
+    overflow: auto;
+}
+
+.pf-log .log-line {
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.pf-log .log-time { color: #8b949e; }
+.pf-log .log-info { color: #58a6ff; }
+.pf-log .log-success { color: #56d364; }
+.pf-log .log-warn { color: #d29922; }
+.pf-log .log-error { color: #f85149; }
+
+html.dark .pf-log {
+    background: #0a0d12;
+    border: 1px solid var(--pf-border);
+}
+
+/* ---- 键值行 ---- */
+.pf-kv {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 13px;
+}
+
+.pf-kv .k {
+    color: var(--pf-text-hint);
+    flex-shrink: 0;
+    min-width: 72px;
+}
+
+.pf-kv .v {
+    color: var(--pf-text);
+    word-break: break-all;
+    font-family: var(--pf-mono);
+    font-size: 12px;
+}
+
+/* ---- 分割线 ---- */
+.pf-divider {
+    border: none;
+    border-top: 1px solid var(--pf-border);
+    margin: var(--pf-gap) 0;
+}
+
+/* ---- 骨架屏 ---- */
+.pf-skeleton {
+    background: linear-gradient(90deg,
+        var(--pf-surface-alt) 25%,
+        var(--pf-border) 37%,
+        var(--pf-surface-alt) 63%);
+    background-size: 400% 100%;
+    animation: pf-shimmer 1.4s ease infinite;
+    border-radius: var(--pf-radius-sm);
+}
+
+@keyframes pf-shimmer {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+}
+
+.pf-skeleton-line {
+    height: 14px;
+    margin: 10px 0;
+}
+
+.pf-skeleton-line.w60 { width: 60%; }
+.pf-skeleton-line.w80 { width: 80%; }
+
+/* ---- 内联代码块（预览 YAML/JSON）---- */
+.pf-code-block {
+    background: #0d1117;
+    color: #c9d1d9;
+    border-radius: var(--pf-radius);
+    padding: 14px 16px;
+    font-family: var(--pf-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    max-height: 480px;
+    overflow: auto;
+    border: 1px solid var(--pf-border);
+}
+
+/* ---- 折叠面板 ---- */
+.pf-collapse-item {
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-surface);
+    overflow: hidden;
+}
+
+.pf-collapse-item + .pf-collapse-item {
+    margin-top: 8px;
+}
+
+.pf-collapse-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pf-text);
+    background: var(--pf-surface-alt);
+}
+
+.pf-collapse-head:hover {
+    color: var(--pf-primary);
+}
+
+.pf-collapse-body {
+    padding: 12px 14px;
+    border-top: 1px solid var(--pf-border);
+}
+
+/* ---- 可复制文本 ---- */
+.pf-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    cursor: pointer;
+    font-family: var(--pf-mono);
+    font-size: 12px;
+    color: var(--pf-text-sub);
+    transition: color .15s;
+}
+
+.pf-copy:hover {
+    color: var(--pf-primary);
+}
+
+.pf-copy-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pf-copy i {
+    flex-shrink: 0;
+    font-size: 13px;
+    opacity: .6;
+}
+
+.pf-copy i.success {
+    color: var(--pf-success);
+    opacity: 1;
+}
+
+/* ---- 汇总条（模拟预览 / 健康检测）---- */
+.pf-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 10px 14px;
+    margin-bottom: var(--pf-gap);
+    background: var(--pf-surface-alt);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    font-size: 12px;
+    color: var(--pf-text-sub);
+}
+
+.pf-node-latency {
+    font-family: var(--pf-mono);
+    font-size: 11px;
+    flex-shrink: 0;
+}
+
+/* ---- 键值标题 ---- */
+.pf-kv-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pf-text);
+    margin: 14px 0 8px;
+}
