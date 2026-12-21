@@ -12,6 +12,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -34,6 +35,80 @@ const DefaultRetryCount = 2
 // DefaultRetryBackoff is the base delay between retries (doubles each attempt).
 var DefaultRetryBackoff = time.Second
 
+// 包级共享 HTTP client：复用 keep-alive 连接池，避免每个请求新建 client/Transport。
+// insecure 变体用于 TLS 证书校验失败时的降级重试。
+var (
+	httpClientSecure = &http.Client{
+		Transport: &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			MaxIdleConns:          64,
+			MaxIdleConnsPerHost:   8,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ResponseHeaderTimeout: 30 * time.Second,
+		},
+	}
+	httpClientInsecure = &http.Client{
+		Transport: &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			MaxIdleConns:          32,
+			MaxIdleConnsPerHost:   8,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ResponseHeaderTimeout: 30 * time.Second,
+			TLSClientConfig:       &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // 降级重试专用
+		},
+	}
+)
+
+// 出站代理专用 client：配置了 fetch_proxy 时使用（国内拉境外订阅）。
+// 按配置惰性重建，配置变更后自动跟随。
+var (
+	fetchProxyMu        sync.Mutex
+	fetchProxyCurrent   string
+	fetchProxyClientPtr *http.Client
+)
+
+// FetchProxyConfigured reports whether a dedicated fetch proxy is configured.
+func FetchProxyConfigured() bool {
+	if cfg := appconfig.Get(); cfg != nil {
+		return cfg.FetchProxy != ""
+	}
+	return false
+}
+
+// fetchProxyClient returns a client whose Transport routes through the configured
+// outbound proxy. Rebuilt only when the proxy URL changes.
+func fetchProxyClient(insecure bool) (*http.Client, error) {
+	px := appconfig.Get().FetchProxy
+	fetchProxyMu.Lock()
+	defer fetchProxyMu.Unlock()
+	if fetchProxyClientPtr != nil && fetchProxyCurrent == px && !insecure {
+		return fetchProxyClientPtr, nil
+	}
+	u, err := url.Parse(px)
+	if err != nil {
+		return nil, fmt.Errorf("invalid fetch_proxy URL: %w", err)
+	}
+	tr := &http.Transport{
+		Proxy:                 http.ProxyURL(u),
+		MaxIdleConns:          32,
+		MaxIdleConnsPerHost:   8,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ResponseHeaderTimeout: 30 * time.Second,
+	}
+	if insecure {
+		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // 降级重试专用
+	}
+	c := &http.Client{Transport: tr}
+	if !insecure {
+		fetchProxyClientPtr = c
+		fetchProxyCurrent = px
+	}
+	return c, nil
+}
+
 // GetRequestUA returns the User-Agent to use, from config or default.
 func GetRequestUA() string {
 	cfg := appconfig.Get()
@@ -51,6 +126,12 @@ type CachedItem struct {
 	Body   []byte
 	Status int
 }
+
+// parsedCacheKey 返回解析结果缓存 key（"parsed:" 前缀 + 原始 key）。
+// 解析后的 config map 命中可避免重复 YAML parse（200 节点 ≈ 45µs/92KB alloc，万级节点更高）。
+// 注意：返回的 map 是共享引用，调用方（pipeline/converters）约定只读不修改；
+// filter/renamer 需要写节点时走 parser.ParseYAML 的新副本（见 RunCached 缓存链）。
+func parsedCacheKey(key string) string { return "parsed:" + key }
 
 // ProxyCount returns the number of proxies in a parsed config map.
 func ProxyCount(config map[string]interface{}) int {
@@ -92,6 +173,13 @@ func fetchAndParseYAML(ctx context.Context, yamlURL string, skipCache bool, over
 
 	// --- Cache lookup ---
 	if !skipCache {
+		// 1) 解析结果缓存命中：跳过 YAML parse
+		if v, found := cache.Get(parsedCacheKey(yamlURL)); found {
+			if config, ok := v.(map[string]interface{}); ok {
+				return config, http.StatusOK, 0, true, nil
+			}
+		}
+		// 2) 原始 body 缓存命中：解析后写入 parsed 缓存
 		if cached, found := cache.Get(yamlURL); found {
 			if item, ok := cached.(CachedItem); ok {
 				start := time.Now()
@@ -100,6 +188,7 @@ func fetchAndParseYAML(ctx context.Context, yamlURL string, skipCache bool, over
 				if err != nil {
 					return nil, item.Status, latency, true, err
 				}
+				cache.Set(parsedCacheKey(yamlURL), config, time.Duration(appconfig.Get().CacheTTLMinutes)*time.Minute)
 				return config, item.Status, latency, true, nil
 			}
 		}
@@ -115,6 +204,7 @@ func fetchAndParseYAML(ctx context.Context, yamlURL string, skipCache bool, over
 				if err != nil {
 					return nil, item.Status, latency, true, err
 				}
+				cache.Set(parsedCacheKey(yamlURL), config, time.Duration(appconfig.Get().CacheTTLMinutes)*time.Minute)
 				return config, item.Status, latency, true, nil
 			}
 		}
@@ -230,15 +320,23 @@ func refreshSourceInBackground(yamlURL, overrideUA string, maxRetries int) {
 
 // doHTTPRequestOnce performs a single HTTP GET attempt.
 func doHTTPRequestOnce(ctx context.Context, yamlURL, ua string, skipTLSVerify bool) (map[string]interface{}, int, int64, bool, error) {
-	timeout := time.Duration(appconfig.Get().HTTPTimeoutSec) * time.Second
-	client := &http.Client{
-		Timeout: timeout,
-	}
+	client := httpClientSecure
 	if skipTLSVerify {
-		client.Transport = &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		client = httpClientInsecure
+	}
+	// 出站代理优先：配置了 fetch_proxy 的部署（如国内拉境外订阅）所有请求走代理；
+	// TLS 降级重试同样经代理。未配置时回退到 client 的 ProxyFromEnvironment。
+	if FetchProxyConfigured() {
+		var err error
+		client, err = fetchProxyClient(skipTLSVerify)
+		if err != nil {
+			return nil, 0, 0, false, err
 		}
 	}
+	// 单请求超时用 context 控制（共享 client 不能设 Timeout，否则会取消其他在途请求）
+	timeout := time.Duration(appconfig.Get().HTTPTimeoutSec) * time.Second
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, "GET", yamlURL, nil)
 	if err != nil {
@@ -268,11 +366,13 @@ func doHTTPRequestOnce(ctx context.Context, yamlURL, ua string, skipTLSVerify bo
 
 	// Invalidate filter caches because the source data has changed
 	cache.DeleteByPrefix("filter:")
+	cache.DeleteByPrefix("parsed:") // 旧解析结果作废
 
 	config, err := parser.ParseYAML(body)
 	if err != nil {
 		return nil, resp.StatusCode, latency, false, err
 	}
+	cache.Set(parsedCacheKey(yamlURL), config, time.Duration(appconfig.Get().CacheTTLMinutes)*time.Minute)
 
 	return config, resp.StatusCode, latency, false, nil
 }

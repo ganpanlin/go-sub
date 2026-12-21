@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"go-sub/internal/pipeline"
 	"go-sub/internal/source"
 	"net/http"
 	"sync"
@@ -75,6 +76,7 @@ func AddSourceHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to write sources file", http.StatusInternalServerError)
 		return
 	}
+	pipeline.Invalidate() // 源列表变更，使 /sub 结果缓存失效
 
 	w.WriteHeader(http.StatusCreated)
 	_ = json.NewEncoder(w).Encode(sourceResponseFromConfig(cfg))
@@ -121,6 +123,7 @@ func DeleteSourceHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to write sources file", http.StatusInternalServerError)
 		return
 	}
+	pipeline.Invalidate() // 源列表变更，使 /sub 结果缓存失效
 
 	w.WriteHeader(http.StatusOK)
 }
@@ -182,6 +185,7 @@ func UpdateSourceHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to write sources file", http.StatusInternalServerError)
 		return
 	}
+	pipeline.Invalidate() // 源列表变更，使 /sub 结果缓存失效
 
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(sourceResponseFromConfig(cfg))

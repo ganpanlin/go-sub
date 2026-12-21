@@ -315,7 +315,8 @@ func runHealthChecks(mode string, timeout time.Duration) {
 		}
 		var results []healthcheck.NodeResult
 		if mode == "url" {
-			results = latency.TestNodesProgress(result.Proxies, "", timeout, 16, onProgress)
+			// 定时检测用 auto 探针：国内入口节点自动换国内探针，避免国外部署误报超时
+			results = latency.TestNodesProgress(result.Proxies, "auto", timeout, 16, onProgress)
 		} else {
 			results = healthcheck.CheckNodesProgress(result.Proxies, 100, timeout, onProgress)
 		}

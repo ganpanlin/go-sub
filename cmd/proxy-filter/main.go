@@ -13,6 +13,7 @@ import (
 	"go-sub/internal/rule"
 	"go-sub/internal/scheduler"
 	"go-sub/internal/settings"
+	"go-sub/internal/version"
 	"log/slog"
 	"net/http"
 	"net/http/pprof"
@@ -24,6 +25,8 @@ import (
 )
 
 func main() {
+	// -version：打印版本后退出（供部署脚本/运维查询二进制版本）
+	showVersion := flag.Bool("version", false, "Print version and exit")
 	// Define command-line flags
 	port := flag.String("port", "8080", "Port to run the server on")
 	configPath := flag.String("config", "config.json", "Path to the configuration file")
@@ -33,6 +36,11 @@ func main() {
 	cacheTTL := flag.Int("cache-ttl", 60, "Source cache TTL in minutes")
 	filterCacheTTL := flag.Int("filter-cache-ttl", 10, "Filter result cache TTL in minutes")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Printf("proxy-filter %s (commit %s, built %s)\n", version.Version, version.Commit, version.BuildTime)
+		return
+	}
 
 	// pprof 调试端点：仅绑定本机回环，用于定位卡顿/泄漏
 	go func() {

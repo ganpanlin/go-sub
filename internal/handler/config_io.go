@@ -3,6 +3,8 @@ package handler
 import (
 	"encoding/json"
 	"go-sub/internal/datastore"
+	"go-sub/internal/pipeline"
+	"go-sub/internal/source"
 	"net/http"
 	"os"
 	"time"
@@ -109,8 +111,13 @@ func ImportConfigHandler(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]interface{}{
 		"imported_files": imported,
 		"mode":           mode,
-		"message":        "Import complete. Restart the service to apply changes.",
+		"message":        "Import complete.",
 	}
+
+	// 导入可能改动了 sources/profiles/routing，使管线与订阅输出缓存全部失效
+	pipeline.Invalidate()
+	// 数据文件被外部直接覆盖，丢弃进程内的源数据缓存
+	source.ResetCache()
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)

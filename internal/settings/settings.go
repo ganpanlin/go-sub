@@ -22,6 +22,17 @@ func LoadAppSettings() {
 	if ua, ok := raw["request_ua"].(string); ok && ua != "" {
 		appconfig.Get().RequestUA = ua
 	}
+	// 出站代理：国内部署拉境外订阅源时配置，如 socks5h://127.0.0.1:7890
+	if px, ok := raw["fetch_proxy"].(string); ok {
+		appconfig.Get().FetchProxy = px
+	}
+	// 健康检测探针 URL（url 模式）；"auto" 模式下按节点区域二选一
+	if u, ok := raw["health_test_url"].(string); ok && u != "" {
+		appconfig.Get().HealthTestURL = u
+	}
+	if u, ok := raw["health_test_url_cn"].(string); ok && u != "" {
+		appconfig.Get().HealthTestURLCN = u
+	}
 }
 
 type legacySourceConfig struct {

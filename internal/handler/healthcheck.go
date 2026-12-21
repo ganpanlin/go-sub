@@ -42,6 +42,7 @@ type hcJob struct {
 	failErr    string
 	mode       string
 	testURL    string
+	autoProbe  bool
 	total      int
 	profile    rule.Profile             // copy with latency filter bypassed
 	proxies    []map[string]interface{} // full proxy configs (url mode needs them)
@@ -167,14 +168,16 @@ func HealthCheckHandler(w http.ResponseWriter, r *http.Request) {
 	if req.MaxConc <= 0 {
 		req.MaxConc = defaultConc
 	}
-	testURL := req.URL
-	if testURL == "" {
-		testURL = latency.DefaultTestURL
+	testURL, autoMode := latency.ResolveTestURL(req.URL)
+	if req.URL == "" {
+		// 保持响应向后兼容：未指定时显示实际探针
+		req.URL = testURL
 	}
 
 	job := &hcJob{
 		mode:      req.Mode,
 		testURL:   testURL,
+		autoProbe: autoMode,
 		profile:   profileCopy,
 		phase:     "preparing",
 		createdAt: time.Now(),
@@ -379,7 +382,8 @@ func (j *hcJob) run(timeout time.Duration, maxConc int) {
 			var res healthcheck.NodeResult
 			if j.mode == "url" {
 				// Full proxy config required — mihomo parses type/cipher/uuid etc.
-				res = latency.TestNode(j.proxies[idx], j.testURL, timeout)
+				// autoProbe 时按节点区域自动选择探针（国内入口→国内探针）
+				res = latency.TestNodeAuto(j.proxies[idx], j.testURL, timeout, j.autoProbe)
 			} else {
 				res = healthcheck.CheckNode(n.Name, n.Server, n.Port, timeout)
 			}

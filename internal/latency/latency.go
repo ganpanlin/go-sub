@@ -7,6 +7,8 @@ package latency
 import (
 	"context"
 	"fmt"
+	"go-sub/internal/appconfig"
+	"go-sub/internal/proxy"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -26,15 +28,69 @@ func init() {
 // DefaultTestURL is the standard zero-body latency probe used by Clash clients.
 const DefaultTestURL = "http://www.gstatic.com/generate_204"
 
+// CNDirectTestURL 是国内直连可达的 204 探针（小米 connect 服务）。
+// 国外部署测国内入口/回国链路节点时用这个才能反映真实可用性。
+const CNDirectTestURL = "http://connect.rom.miui.com/generate_204"
+
+// ResolveTestURL 根据请求的 testURL 参数解析实际探针：
+//   - ""           → 全局默认（config health_test_url，默认 gstatic）
+//   - "auto"       → 按节点区域：国内入口节点用国内探针，其他用默认探针
+//   - 其他         → 原样使用
+// 返回 (默认探针, 是否 auto)。
+func ResolveTestURL(testURL string) (string, bool) {
+	if testURL == "auto" {
+		def := DefaultTestURL
+		if cfg := appconfig.Get(); cfg != nil && cfg.HealthTestURL != "" {
+			def = cfg.HealthTestURL
+		}
+		return def, true
+	}
+	if testURL != "" {
+		return testURL, false
+	}
+	if cfg := appconfig.Get(); cfg != nil && cfg.HealthTestURL != "" {
+		return cfg.HealthTestURL, false
+	}
+	return DefaultTestURL, false
+}
+
+// cnProbeURL 返回国内探针 URL（config 可覆盖）。
+func cnProbeURL() string {
+	if cfg := appconfig.Get(); cfg != nil && cfg.HealthTestURLCN != "" {
+		return cfg.HealthTestURLCN
+	}
+	return CNDirectTestURL
+}
+
+// isCNEntryNode 粗判节点是否国内入口（区域码 HK/MO/TW/CN 或国内域名/IP）。
+// 国内部署时这些节点通常直连可达，用国外探针测会误报超时；反之亦然。
+func isCNEntryNode(nodeName, server string) bool {
+	code := proxy.DetectRegion(nodeName, server)
+	switch code {
+	case "HK", "MO", "TW", "CN":
+		return true
+	}
+	return false
+}
+
 // defaultExpectedStatus accepts any 2xx response (some nodes return 200 instead of 204).
 const defaultExpectedStatus = "200-299"
 
 // TestNode dials through a single proxy node and measures the HTTP round trip
 // to testURL. The returned NodeResult carries TestType "url".
 func TestNode(proxy map[string]interface{}, testURL string, timeout time.Duration) healthcheck.NodeResult {
-	name := fieldStr(proxy, "name")
-	server := fieldStr(proxy, "server")
-	port := fieldInt(proxy, "port")
+	return testNodeAuto(proxy, testURL, timeout, false)
+}
+
+// TestNodeAuto is TestNode with auto probe selection (国内入口节点自动换国内探针).
+func TestNodeAuto(proxyMap map[string]interface{}, testURL string, timeout time.Duration, autoMode bool) healthcheck.NodeResult {
+	return testNodeAuto(proxyMap, testURL, timeout, autoMode)
+}
+
+func testNodeAuto(proxyMap map[string]interface{}, testURL string, timeout time.Duration, autoMode bool) healthcheck.NodeResult {
+	name := fieldStr(proxyMap, "name")
+	server := fieldStr(proxyMap, "server")
+	port := fieldInt(proxyMap, "port")
 
 	res := healthcheck.NodeResult{
 		Name:     name,
@@ -44,6 +100,9 @@ func TestNode(proxy map[string]interface{}, testURL string, timeout time.Duratio
 		Latency:  -1,
 		TestType: "url",
 	}
+	if autoMode && isCNEntryNode(name, server) {
+		testURL = cnProbeURL()
+	}
 	if testURL == "" {
 		testURL = DefaultTestURL
 	}
@@ -51,7 +110,7 @@ func TestNode(proxy map[string]interface{}, testURL string, timeout time.Duratio
 		timeout = 5 * time.Second
 	}
 
-	p, err := adapter.ParseProxy(proxy)
+	p, err := adapter.ParseProxy(proxyMap)
 	if err != nil {
 		res.Error = fmt.Sprintf("unsupported proxy config: %v", err)
 		return res
@@ -87,10 +146,12 @@ func TestNodes(proxies []map[string]interface{}, testURL string, timeout time.Du
 }
 
 // TestNodesProgress is TestNodes with an optional (done, total) progress callback.
+// testURL == "auto" 时按节点区域自动选择探针。
 func TestNodesProgress(proxies []map[string]interface{}, testURL string, timeout time.Duration, maxConcurrent int, onProgress func(done, total int)) []healthcheck.NodeResult {
 	if maxConcurrent <= 0 {
 		maxConcurrent = 8
 	}
+	resolvedURL, autoMode := ResolveTestURL(testURL)
 	results := make([]healthcheck.NodeResult, len(proxies))
 	var done atomic.Int64
 	var wg sync.WaitGroup
@@ -98,11 +159,11 @@ func TestNodesProgress(proxies []map[string]interface{}, testURL string, timeout
 
 	for i, p := range proxies {
 		wg.Add(1)
-		go func(idx int, proxy map[string]interface{}) {
+		go func(idx int, proxyMap map[string]interface{}) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			results[idx] = TestNode(proxy, testURL, timeout)
+			results[idx] = testNodeAuto(proxyMap, resolvedURL, timeout, autoMode)
 			if onProgress != nil {
 				n := done.Add(1)
 				onProgress(int(n), len(proxies))
